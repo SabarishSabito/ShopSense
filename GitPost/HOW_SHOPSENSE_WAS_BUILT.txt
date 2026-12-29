@@ -1,0 +1,216 @@
+HOW SHOPSENSE WAS BUILT — A PLAIN-ENGLISH GUIDE (FROM STEP 1 TO FINISH)
+========================================================================
+
+ShopSense is a smart business dashboard designed to help everyday shop owners
+turn their billing spreadsheets (CSV files) into clear, ranked actions worth
+real money (in Indian Rupees).
+
+Here is the exact step-by-step story of how we built the entire website from
+scratch, explained without heavy technical jargon.
+
+
+STEP 1: WRITING THE BLUEPRINT (THE "RULEBOOK")
+----------------------------------------------
+Before building anything, we created a blueprint file called AGENTS.md that
+acted like an architect's plan. It spelled out:
+- The two halves of the website:
+  1. The "Back Office" (Backend) — does the math, cleans messy files, runs
+     predictions, and remembers user accounts.
+  2. The "Storefront" (Frontend) — the colorful screens, buttons, and charts
+     the shop owner actually sees and clicks.
+- The exact folder layout, colors, ports, and how both halves talk to each
+  other.
+
+
+STEP 2: SETTING UP THE TOOLS & BUILDING A SAMPLE SHOP
+-----------------------------------------------------
+We set up Python for the back office and Node.js + React for the storefront.
+Because real shop owners might want to explore before uploading their own
+billing sheet, we built a realistic Indian grocery demo generator:
+- It automatically creates about 5,000 sales receipts covering 12 months
+  (Basmati Rice, Cooking Oil, Tea, Dal, Biscuits, Snacks, Cold Drinks, Soap,
+  and more).
+- On purpose, we mixed in about 5% real-world "mess" — duplicate bills, blank
+  customer IDs, negative return quantities, and zero-priced lines — so we
+  could prove our cleaner actually works.
+
+
+STEP 3: BUILDING THE "DATA CLEANER"
+-----------------------------------
+Shop billing exports are rarely tidy. We built a smart cleaning pipeline that:
+- Removes duplicate rows so sales aren't double-counted.
+- Removes product returns (negative quantities) and broken/zero-price rows.
+- Fixes dates so timelines chart cleanly.
+- Keeps sales that are missing a Customer ID (so total revenue stays accurate)
+  while leaving them out of customer-loyalty scoring.
+- Converts British Pounds (£) into Indian Rupees (₹) when needed, using an
+  editable conversion rate (default 105.0).
+- Safely simulates stock numbers when a spreadsheet doesn't have a stock
+  column — and puts an honest "Simulated Stock" warning badge across the
+  screen so the owner is never misled.
+- Checks for tiny spreadsheets (under 20 rows) and warns the owner when data
+  is too short for full AI forecasting.
+
+Then we ran our first automated check ("Gate 1") to prove all cleaning rules
+and website builds passed with zero errors.
+
+
+STEP 4: ADDING THE "BRAINS" (FORECASTING, CUSTOMERS & RANKED ACTIONS)
+---------------------------------------------------------------------
+Next we added the three smart engines inside the back office:
+
+1. Demand Forecasting (Predicting the Next 30 Days)
+   - Looks at how each product sold month by month (or week by week).
+   - Uses machine learning (Ridge Regression) to estimate next month's demand,
+     ignoring incomplete mid-month data so predictions don't unfairly drop
+     to zero.
+   - If a product has too little history, it safely switches to a simpler
+     weighted average instead of guessing wildly.
+   - Labels every product as Critical, Watch, Healthy, or Slow-Moving, and
+     calculates how many days are left before running out of stock and how
+     much money could be lost.
+
+2. Customer Segmentation (RFM Grouping)
+   - Scores every identifiable customer on three simple habits:
+     * Recency: How recently did they shop?
+     * Frequency: How often do they come back?
+     * Monetary: How much money have they spent?
+   - Groups them into VIP Customers, Regular Customers, and At-Risk Customers.
+   - Also supports an optional "K-Means" AI clustering switch if the owner
+     wants to compare another way of grouping buyers.
+
+3. Unified Action Engine (One Ranked To-Do List in ₹)
+   - Combines three kinds of smart suggestions into ONE list sorted from the
+     biggest rupee opportunity down to the smallest:
+     * Reorder: Products expected to sell out within 30 days.
+     * Win-Back: Good customers who haven't visited in 60+ days.
+     * Slow-Moving Offer: Overstocked slow items matched specifically to
+       shoppers who previously bought from that same category.
+
+We also built a "Download Report" button that creates a neat, printable summary
+page on the fly. Then we ran "Gate 2" automated tests (21+ tests) and every
+single one passed.
+
+
+STEP 5: BUILDING THE DASHBOARD & ALL 5 WORKSPACE PAGES
+------------------------------------------------------
+Next we built the interactive pages the shop owner uses:
+- Dashboard: Total Revenue (with sparkline), Total Orders, Top Product,
+  Active Customers, Sales Performance chart (Monthly / Weekly / Daily toggle),
+  Demand Forecasting bar chart, RFM donut chart, Top 3 Recommended Actions,
+  and Quick Summary + Download Report.
+- Forecasting: Searchable, sortable table of every product. Clicking any row
+  opens a pop-up chart comparing past sales against the 30-day forecast.
+- Customer Segmentation: Filter pills (All, VIP, Regular, At-Risk), Quantile
+  RFM vs K-Means switch, bubble chart, searchable customer table, and
+  "Download Segment CSV".
+- Action Recommendations: Big "Total Estimated Opportunity (₹)" banner,
+  category filter tabs, and expandable cards showing the exact math and
+  matched product/customer IDs behind each suggestion.
+- Settings: Drag-and-drop CSV uploader that previews column names instantly,
+  interactive dropdowns to match custom spreadsheets, currency switcher
+  (INR ₹ or GBP £ -> INR ₹), a full Data Cleaning Summary, and a one-click
+  "Reset to Demo Data" button.
+
+We checked every page live in a real browser at desktop (1440px, 1280px) and
+tablet (768px) sizes, fixed small chart-label and dropdown quirks, and verified
+there were no NaN errors, broken buttons, or sideways scrollbars.
+
+
+STEP 6: ORGANIZING THE PROJECT FILES
+------------------------------------
+We tidied up the project root by moving all the original prompt and planning
+text files into their own dedicated "prompts" sub-folder.
+
+
+STEP 7: ADDING LOGIN, SIGN UP & PRIVATE WORKSPACES
+--------------------------------------------------
+To keep everyone's shop data private, we added a complete login system:
+- Passwords are scrambled securely before being saved (never stored as plain
+  text).
+- A permanent default account is built right into the code:
+    Username: Admin
+    Password: Password
+  This default account can never be deleted.
+- Up to 7 temporary extra accounts can be created through the 2-step Sign Up
+  flow (link a Google account in demo mode, then pick a username & password).
+- Every single account — including Admin — gets its OWN separate database file
+  and its OWN separate memory space. Uploading a spreadsheet inside one account
+  never changes or mixes with anyone else's data.
+- Login stays remembered for 30 days (like WhatsApp Web) until the user
+  explicitly clicks "Log Out".
+- A "Landing Home" button and clickable logo in the sidebar always take the
+  user back to the landing page.
+
+
+STEP 8: BUILDING THE LANDING PAGE (LOCKED & UNLOCKED VERSIONS)
+--------------------------------------------------------------
+We created a sleek, deep-black night landing page featuring a slowly spinning
+glowing particle globe with a subtle animated teal shade, crisp white gradient
+headline, and two distinct modes:
+
+- Locked Landing Page (before login):
+  Shows the hero screen plus "Log In" and "Sign Up" buttons. All top and
+  bottom menu items display a small lock icon — clicking any of them pops up
+  a clean glass login box instead of letting logged-out visitors inside.
+
+- Unlocked Landing Page (after login):
+  Logging in sends you to the unlocked landing page (instead of pushing you
+  straight into the dashboard). The "Log In" button turns into "Log Out" next
+  to your username, and every menu item unlocks.
+
+- In-Page Preview Cards & Infinite Scroll:
+  When unlocked, the landing page turns into a smooth, infinite vertical card
+  loop: Home -> Dashboard -> Forecasting -> Segmentation -> Actions -> How it
+  works -> seamlessly back to Home! You can glide through them with your mouse
+  wheel, trackpad, touch swipe, arrow keys, edge dots, or top/bottom nav
+  buttons — powered by GPU animations for smooth 90Hz/120Hz+ motion.
+
+
+STEP 9: MATCHING THE DARK GLASS THEME ACROSS THE WORKSPACE
+----------------------------------------------------------
+Finally, we brought the same signature look into the signed-in workspace
+(without touching the Landing Page):
+- Added a live, interactive 3D GPU particle cloud behind all 5 workspace pages
+  that swirls when you move your mouse and smoothly heals back into place.
+- Made the particles vibrant (9% transparency / ~91% opacity) using the same
+  teal, blue/indigo, magenta, and red-pink color spectrum as the landing globe.
+- Set all statistics cards to sleek 29%-opaque frosted glass so the glowing
+  particles shine through behind crisp, fully readable text and charts.
+- Matched the Landing Page fonts (Inter + Poppins) and chart colors (teal,
+  violet, and rose/pink) across Dashboard, Forecasting, Segmentation, Actions,
+  and Settings.
+- Arranged the Dashboard cards in a Fibonacci-inspired layout (largest anchor
+  card for Sales Performance, stepping down to Forecasting, Actions, and 5
+  compact KPI/summary tiles below).
+
+
+STEP 10: BRANDING, TYPOGRAPHY & FINAL POLISH
+--------------------------------------------
+To tie both the Landing Page and the entire signed-in workspace together into
+one cohesive brand, we applied a unified visual finish across every page:
+- Replaced the old slash mark with the custom hexagonal "S" ShopSense logo
+  (sized at twice the height of the "ShopSense" wordmark, with its black
+  edges blended seamlessly into the dark background).
+- Set the "ShopSense" logo wordmark in Raleway geometric sans-serif with no
+  underglow so the brand stays crisp and unmistakable.
+- Switched all other text across the entire website (both Landing and every
+  Dashboard/workspace page) to EB Garamond old-style serif.
+- Made all headings bold, aligned spacing and placement consistently across
+  matching text sizes, kept a unified soft lavender-white/teal/violet color
+  pattern, and added a faint ambient underglow to all non-logo text.
+
+
+STEP 11: HOW TO RUN SHOPSENSE YOURSELF
+--------------------------------------
+1. Open Terminal 1 (Back Office):
+   cd backend
+   .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+
+2. Open Terminal 2 (Storefront):
+   cd frontend
+   npm run dev
+
+3. Open http://127.0.0.1:5173 in your browser.
+   Sign in with Admin / Password (or create a temporary account via Sign Up)
+   and explore!
